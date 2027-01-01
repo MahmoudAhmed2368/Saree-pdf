@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>سريع PDF | أدوات PDF والصور المجانية</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Font: Cairo -->
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- jsPDF for Images to PDF -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <!-- pdf-lib for Merging PDFs -->
+    <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: #f8fafc;
+        }
+        /* Custom subtle animations */
+        .fade-in {
+            animation: fadeIn 0.25s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        /* Ad slot dashed pattern */
+        .ad-slot {
+            background-image: repeating-linear-gradient(
+                -45deg,
+                #f8fafc,
+                #f8fafc 10px,
+                #f1f5f9 10px,
+                #f1f5f9 20px
+            );
+        }
+    </style>
+</head>
+<body class="text-slate-800 min-h-screen flex flex-col">
+
+    <!-- Header & Brand -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+        <div class="max-w-5xl mx-auto px-4 py-3 flex flex-col sm:flex-row items-center justify-between gap-3">
+            <!-- Logo -->
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-blue-500 flex items-center justify-center text-white shadow-md shadow-indigo-200">
+                    <i data-lucide="file-text" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl font-extrabold text-slate-900 leading-tight">سريع PDF</h1>
+                    <p class="text-xs text-slate-500 font-medium">أدوات PDF والصور المجانية</p>
+                </div>
+            </div>
+
+            <!-- Privacy Badge -->
+            <div class="inline-flex items-center gap-1.5 bg-emerald-50 text-emerald-700 border border-emerald-200 px-3 py-1.5 rounded-full text-xs font-semibold">
+                <i data-lucide="shield-check" class="w-4 h-4 shrink-0"></i>
+                <span>تتم المعالجة بالكامل داخل جهازك - ملفاتك لا تُرفع لأي سيرفر</span>
+            </div>
+        </div>
+
+        <!-- Navigation Tabs -->
+        <nav class="max-w-5xl mx-auto px-4 pt-1 flex gap-2 overflow-x-auto no-scrollbar">
+            <button onclick="switchTab('img2pdf')" id="tab-img2pdf" class="tab-btn flex items-center gap-2 px-4 py-2.5 text-sm font-bold border-b-2 border-indigo-600 text-indigo-600 whitespace-nowrap transition-colors">
+                <i data-lucide="image-plus" class="w-4 h-4"></i>
+                تحويل الصور إلى PDF
+            </button>
+            <button onclick="switchTab('mergepdf')" id="tab-mergepdf" class="tab-btn flex items-center gap-2 px-4 py-2.5 text-sm font-bold border-b-2 border-transparent text-slate-500 hover:text-slate-800 whitespace-nowrap transition-colors">
+                <i data-lucide="files" class="w-4 h-4"></i>
+                دمج ملفات PDF
+            </button>
+            <button onclick="switchTab('compressimg')" id="tab-compressimg" class="tab-btn flex items-center gap-2 px-4 py-2.5 text-sm font-bold border-b-2 border-transparent text-slate-500 hover:text-slate-800 whitespace-nowrap transition-colors">
+                <i data-lucide="minimize-2" class="w-4 h-4"></i>
+                ضغط وتصغير حجم الصور
+            </button>
+        </nav>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-4xl w-full mx-auto px-4 py-6 space-y-6">
+
+        <!-- Top AdSense Placeholder Banner -->
+        <div class="ad-slot w-full min-h-[90px] border-2 border-dashed border-slate-300 rounded-xl flex flex-col items-center justify-center p-3 text-slate-400">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-500 bg-white px-2.5 py-0.5 rounded border border-slate-200 mb-1">إعلان</span>
+            <p class="text-sm font-semibold">مساحة إعلانية - أعلى الأداة (728x90 أو متجاوب)</p>
+        </div>
+
+        <!-- Global Toast Notification -->
+        <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-5 py-3 rounded-xl shadow-lg text-sm font-bold flex items-center gap-2 transition-all duration-300">
+            <i id="toast-icon" data-lucide="check-circle" class="w-5 h-5"></i>
+            <span id="toast-msg"></span>
+        </div>
+
+        <!-- ========================================= -->
+        <!-- TOOL 1: IMAGES TO PDF                     -->
+        <!-- ========================================= -->
+        <section id="tool-img2pdf" class="tool-section bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-8 fade-in">
+            <div class="text-center mb-6">
+                <h2 class="text-2xl font-extrabold text-slate-900 mb-2">تحويل الصور إلى PDF</h2>
+                <p class="text-slate-500 text-sm">ارفع صورة أو أكثر (JPG أو PNG)، رتبها كما تحب، وحوّلها لملف PDF واحد في ثوانٍ.</p>
+            </div>
+
+            <!-- Upload Zone -->
+            <div id="img2pdf-dropzone" class="border-2 border-dashed border-indigo-300 bg-indigo-50/40 hover:bg-indigo-50 rounded-2xl p-8 text-center cursor-pointer transition-colors" onclick="document.getElementById('img2pdf-input').click()">
+                <input type="file" id="img2pdf-input" accept="image/jpeg, image/png, image/jpg" multiple class="hidden">
+                <div class="w-14 h-14 bg-indigo-100 text-indigo-600 rounded-2xl flex items-center justify-center mx-auto mb-3">
+                    <i data-lucide="upload-cloud" class="w-7 h-7"></i>
+                </div>
+                <p class="text-base font-bold text-slate-800 mb-1">اضغط لاختيار الصور أو اسحبها وأفلتها هنا</p>
+                <p class="text-xs text-slate-500">يدعم ملفات JPG و PNG - يمكنك اختيار عدة صور معاً</p>
+            </div>
+
+            <!-- Options Bar -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-6 bg-slate-50 p-4 rounded-xl border border-slate-200">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-2">اتجاه الصفحة</label>
+                    <select id="pdf-orientation" class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2.5 text-sm font-semibold text-slate-800 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none">
+                        <option value="portrait">عمودي (Portrait)</option>
+                        <option value="landscape">أفقي (Landscape)</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-2">حجم الهوامش (Margins)</label>
+                    <select id="pdf-margin" class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2.5 text-sm font-semibold text-slate-800 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none">
+                        <option value="0">بدون هوامش (ملء الصفحة)</option>
+                        <option value="10" selected>صغير (10 مم)</option>
+                        <option value="20">عادي (20 مم)</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Image Preview Grid -->
+            <div id="img2pdf-preview-container" class="hidden mt-6">
+                <div class="flex items-center justify-between mb-3">
+                    <h3 class="text-sm font-bold text-slate-700">الصور المختارة (<span id="img2pdf-count">0</span>)</h3>
+                    <button onclick="clearImg2Pdf()" class="text-xs font-bold text-red-600 hover:text-red-700 flex items-center gap-1">
+                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> مسح الكل
+                    </button>
+                </div>
+                <div id="img2pdf-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3"></div>
+            </div>
+
+            <!-- Action Button -->
+            <div class="mt-6">
+                <button id="img2pdf-generate-btn" onclick="generatePdfFromImages()" disabled class="w-full py-3.5 px-6 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-300 disabled:cursor-not-allowed text-white font-bold text-base shadow-md shadow-indigo-200 disabled:shadow-none transition-all flex items-center justify-center gap-2">
+                    <i data-lucide="download" class="w-5 h-5"></i>
+                    <span>إنشاء وتحميل ملف PDF</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- ========================================= -->
+        <!-- TOOL 2: MERGE PDF                         -->
+        <!-- ========================================= -->
+        <section id="tool-mergepdf" class="tool-section hidden bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-8 fade-in">
+            <div class="text-center mb-6">
+                <h2 class="text-2xl font-extrabold text-slate-900 mb-2">دمج ملفات PDF</h2>
+                <p class="text-slate-500 text-sm">اجمع ملفين أو أكثر من ملفات PDF في ملف واحد مرتب وسهل المشاركة.</p>
+            </div>
+
+            <!-- Upload Zone -->
+            <div id="mergepdf-dropzone" class="border-2 border-dashed border-blue-300 bg-blue-50/40 hover:bg-blue-50 rounded-2xl p-8 text-center cursor-pointer transition-colors" onclick="document.getElementById('mergepdf-input').click()">
+                <input type="file" id="mergepdf-input" accept="application/pdf" multiple class="hidden">
+                <div class="w-14 h-14 bg-blue-100 text-blue-600 rounded-2xl flex items-center justify-center mx-auto mb-3">
+                    <i data-lucide="file-plus-2" class="w-7 h-7"></i>
+                </div>
+                <p class="text-base font-bold text-slate-800 mb-1">اضغط لاختيار ملفات PDF أو اسحبها هنا</p>
+                <p class="text-xs text-slate-500">اختر ملفين على الأقل لبدء عملية الدمج</p>
+            </div>
+
+            <!-- Files List -->
+            <div id="mergepdf-list-container" class="hidden mt-6">
+                <div class="flex items-center justify-between mb-3">
+                    <h3 class="text-sm font-bold text-slate-700">الملفات المحددة (<span id="mergepdf-count">0</span>)</h3>
+                    <button onclick="clearMergePdf()" class="text-xs font-bold text-red-600 hover:text-red-700 flex items-center gap-1">
+                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> مسح الكل
+                    </button>
+                </div>
+                <ul id="mergepdf-list" class="space-y-2"></ul>
+            </div>
+
+            <!-- Action Button -->
+            <div class="mt-6">
+                <button id="mergepdf-btn" onclick="mergePdfFiles()" disabled class="w-full py-3.5 px-6 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:bg-slate-300 disabled:cursor-not-allowed text-white font-bold text-base shadow-md shadow-blue-200 disabled:shadow-none transition-all flex items-center justify-center gap-2">
+                    <i data-lucide="merge" class="w-5 h-5"></i>
+                    <span>دمج وتحميل الملف النهائي</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- ========================================= -->
+        <!-- TOOL 3: IMAGE COMPRESSOR                  -->
+        <!-- ========================================= -->
+        <section id="tool-compressimg" class="tool-section hidden bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-8 fade-in">
+            <div class="text-center mb-6">
+                <h2 class="text-2xl font-extrabold text-slate-900 mb-2">ضغط وتصغير حجم الصور</h2>
+                <p class="text-slate-500 text-sm">قلل حجم صورك مع الحفاظ على وضوحها لتناسب مواقع التقديمات أو الإرسال السريع.</p>
+            </div>
+
+            <!-- Upload Zone -->
+            <div id="compress-dropzone" class="border-2 border-dashed border-indigo-300 bg-indigo-50/40 hover:bg-indigo-50 rounded-2xl p-8 text-center cursor-pointer transition-colors" onclick="document.getElementById('compress-input').click()">
+                <input type="file" id="compress-input" accept="image/jpeg, image/png, image/webp" class="hidden">
+                <div class="w-14 h-14 bg-indigo-100 text-indigo-600 rounded-2xl flex items-center justify-center mx-auto mb-3">
+                    <i data-lucide="image" class="w-7 h-7"></i>
+                </div>
+                <p class="text-base font-bold text-slate-800 mb-1">اضغط لاختيار صورة لتصغير حجمها</p>
+                <p class="text-xs text-slate-500">يدعم JPG و PNG و WebP</p>
+            </div>
+
+            <!-- Compressor Controls & Preview -->
+            <div id="compress-workspace" class="hidden mt-6 space-y-5">
+                <!-- Slider -->
+                <div class="bg-slate-50 p-4 rounded-xl border border-slate-200">
+                    <div class="flex items-center justify-between mb-2">
+                        <label for="quality-slider" class="text-sm font-bold text-slate-700">جودة الصورة المضغوطة</label>
+                        <span id="quality-value" class="text-sm font-extrabold text-indigo-600 bg-indigo-50 px-2.5 py-0.5 rounded-lg border border-indigo-200">70%</span>
+                    </div>
+                    <input type="range" id="quality-slider" min="10" max="100" value="70" class="w-full accent-indigo-600 cursor-pointer">
+                    <div class="flex justify-between text-[11px] text-slate-400 font-semibold mt-1">
+                        <span>أصغر حجم (10%)</span>
+                        <span>أعلى جودة (100%)</span>
+                    </div>
+                </div>
+
+                <!-- Size Comparison Cards -->
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                    <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-center">
+                        <p class="text-xs text-slate-500 font-semibold mb-1">الحجم الأصلي</p>
+                        <p id="orig-size" class="text-base font-extrabold text-slate-800">-</p>
+                    </div>
+                    <div class="bg-indigo-50 border border-indigo-200 rounded-xl p-3 text-center">
+                        <p class="text-xs text-indigo-600 font-semibold mb-1">الحجم بعد الضغط</p>
+                        <p id="comp-size" class="text-base font-extrabold text-indigo-700">-</p>
+                    </div>
+                    <div class="col-span-2 sm:col-span-1 bg-emerald-50 border border-emerald-200 rounded-xl p-3 text-center">
+                        <p class="text-xs text-emerald-700 font-semibold mb-1">نسبة التوفير</p>
+                        <p id="save-ratio" class="text-base font-extrabold text-emerald-700">-</p>
+                    </div>
+                </div>
+
+                <!-- Preview Image -->
+                <div class="bg-slate-100 rounded-xl p-3 flex justify-center border border-slate-200">
+                    <img id="compress-preview" class="max-h-64 rounded-lg object-contain shadow-sm" alt="معاينة الصورة المضغوطة">
+                </div>
+
+                <!-- Download Button -->
+                <button id="compress-download-btn" onclick="downloadCompressedImage()" class="w-full py-3.5 px-6 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-base shadow-md shadow-indigo-200 transition-all flex items-center justify-center gap-2">
+                    <i data-lucide="download" class="w-5 h-5"></i>
+                    <span>تحميل الصورة المضغوطة</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- Bottom AdSense Placeholder Banner -->
+        <div class="ad-slot w-full min-h-[100px] border-2 border-dashed border-slate-300 rounded-xl flex flex-col items-center justify-center p-4 text-slate-400">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-500 bg-white px-2.5 py-0.5 rounded border border-slate-200 mb-1">إعلان</span>
+            <p class="text-sm font-semibold">مساحة إعلانية - أسفل الأداة (متجاوب لجميع الشاشات)</p>
+        </div>
+
+        <!-- SEO / Helpful Content Section (Important for AdSense) -->
+        <article class="bg-white rounded-2xl border border-slate-200 p-6 space-y-4">
+            <h2 class="text-lg font-extrabold text-slate-900">لماذا تستخدم موقع سريع PDF؟</h2>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm text-slate-600">
+                <div class="bg-slate-50 p-4 rounded-xl">
+                    <h3 class="font-bold text-slate-800 mb-1 flex items-center gap-1.5">
+                        <i data-lucide="zap" class="w-4 h-4 text-amber-500"></i> سرعة فائقة
+                    </h3>
+                    <p class="text-xs leading-relaxed">لا حاجة للانتظار لرفع أو تحميل الملفات من الإنترنت؛ تتم جميع العمليات فوراً على جهازك.</p>
+                </div>
+                <div class="bg-slate-50 p-4 rounded-xl">
+                    <h3 class="font-bold text-slate-800 mb-1 flex items-center gap-1.5">
+                        <i data-lucide="lock" class="w-4 h-4 text-emerald-600"></i> خصوصية تامة 100%
+                    </h3>
+                    <p class="text-xs leading-relaxed">صورك ومستنداتك الخاصة تبقى داخل متصفحك فقط ولا تُرسل إلى أي خادم خارجي.</p>
+                </div>
+                <div class="bg-slate-50 p-4 rounded-xl">
+                    <h3 class="font-bold text-slate-800 mb-1 flex items-center gap-1.5">
+                        <i data-lucide="smartphone" class="w-4 h-4 text-indigo-600"></i> متوافق مع الموبايل
+                    </h3>
+                    <p class="text-xs leading-relaxed">تصميم بسيط وسلس يعمل بكفاءة على الهواتف الذكية والأجهزة اللوحية والكمبيوتر.</p>
+                </div>
+            </div>
+        </article>
+
+    </main>
+
+    <!-- Footer (Required AdSense Links) -->
+    <footer class="bg-white border-t border-slate-200 mt-auto py-6">
+        <div class="max-w-5xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-slate-500">
+            <p class="font-medium">© 2027 <span class="font-bold text-slate-800">سريع PDF</span> - جميع الحقوق محفوظة.</p>
+            <div class="flex flex-wrap items-center justify-center gap-5 font-semibold">
+                <button onclick="openModal('about')" class="hover:text-indigo-600 transition-colors">من نحن</button>
+                <button onclick="openModal('privacy')" class="hover:text-indigo-600 transition-colors">سياسة الخصوصية</button>
+                <button onclick="openModal('contact')" class="hover:text-indigo-600 transition-colors">اتصل بنا</button>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Info Modal (About / Privacy / Contact) -->
+    <div id="info-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl fade-in relative">
+            <button onclick="closeModal()" class="absolute top-4 left-4 text-slate-400 hover:text-slate-700 p-1 rounded-lg hover:bg-slate-100">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+            <h3 id="modal-title" class="text-xl font-extrabold text-slate-900 mb-3"></h3>
+            <div id="modal-body" class="text-sm text-slate-600 leading-relaxed space-y-2"></div>
+            <div class="mt-6 text-left">
+                <button onclick="closeModal()" class="px-5 py-2 bg-slate-800 hover:bg-slate-900 text-white rounded-xl text-sm font-bold transition-colors">إغلاق</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Initialize Lucide icons
+        lucide.createIcons();
+
+        // Utility: Show Toast Message
+        function showToast(message, type = 'success') {
+            const toast = document.getElementById('toast');
+            const msgEl = document.getElementById('toast-msg');
+            const iconEl = document.getElementById('toast-icon');
+            
+            msgEl.textContent = message;
+            toast.className = 'fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-5 py-3 rounded-xl shadow-lg text-sm font-bold flex items-center gap-2 transition-all duration-300';
+            
+            if (type === 'success') {
+                toast.classList.add('bg-emerald-600', 'text-white');
+                iconEl.setAttribute('data-lucide', 'check-circle');
+            } else if (type === 'error') {
+                toast.classList.add('bg-red-600', 'text-white');
+                iconEl.setAttribute('data-lucide', 'alert-circle');
+            } else {
+                toast.classList.add('bg-slate-800', 'text-white');
+                iconEl.setAttribute('data-lucide', 'info');
+            }
+            lucide.createIcons();
+            toast.classList.remove('hidden');
+            setTimeout(() => toast.classList.add('hidden'), 3000);
+        }
+
+        // Utility: Format bytes to KB/MB
+        function formatBytes(bytes) {
+            if (bytes === 0) return '0 بايت';
+            const k = 1024;
+            const sizes = ['بايت', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+
+        // Navigation Tab Switcher
+        function switchTab(tabId) {
+            document.querySelectorAll('.tool-section').forEach(sec => sec.classList.add('hidden'));
+            document.getElementById(`tool-${tabId}`).classList.remove('hidden');
+
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('border-indigo-600', 'text-indigo-600');
+                btn.classList.add('border-transparent', 'text-slate-500');
+            });
+            const activeBtn = document.getElementById(`tab-${tabId}`);
+            activeBtn.classList.remove('border-transparent', 'text-slate-500');
+            activeBtn.classList.add('border-indigo-600', 'text-indigo-600');
+        }
+
+        // Drag & Drop Helper
+        function setupDropzone(dropzoneId, inputId, callback) {
+            const dropzone = document.getElementById(dropzoneId);
+            const input = document.getElementById(inputId);
+
+            ['dragenter', 'dragover'].forEach(evt => {
+                dropzone.addEventListener(evt, e => {
+                    e.preventDefault();
+                    dropzone.classList.add('border-indigo-500', 'bg-indigo-100/60');
+                });
+            });
+            ['dragleave', 'drop'].forEach(evt => {
+                dropzone.addEventListener(evt, e => {
+                    e.preventDefault();
+                    dropzone.classList.remove('border-indigo-500', 'bg-indigo-100/60');
+                });
+            });
+            dropzone.addEventListener('drop', e => {
+                if (e.dataTransfer.files.length) callback(e.dataTransfer.files);
+            });
+            input.addEventListener('change', e => {
+                if (e.target.files.length) callback(e.target.files);
+                input.value = '';
+            });
+        }
+
+        // =========================================
+        // TOOL 1: IMAGES TO PDF LOGIC
+        // =========================================
+        let img2pdfFiles = []; // Array of { id, dataUrl, file }
+
+        setupDropzone('img2pdf-dropzone', 'img2pdf-input', (files) => {
+            Array.from(files).forEach(file => {
+                if (!file.type.match('image/(jpeg|jpg|png)')) return;
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    img2pdfFiles.push({ id: Date.now() + Math.random(), dataUrl: e.target.result, name: file.name });
+                    renderImg2PdfGrid();
+                };
+                reader.readAsDataURL(file);
+            });
+        });
+
+        function renderImg2PdfGrid() {
+            const container = document.getElementById('img2pdf-preview-container');
+            const grid = document.getElementById('img2pdf-grid');
+            const count = document.getElementById('img2pdf-count');
+            const btn = document.getElementById('img2pdf-generate-btn');
+
+            count.textContent = img2pdfFiles.length;
+            if (img2pdfFiles.length === 0) {
+                container.classList.add('hidden');
+                btn.disabled = true;
+                return;
+            }
+            container.classList.remove('hidden');
+            btn.disabled = false;
+
+            grid.innerHTML = img2pdfFiles.map((item, idx) => `
+                <div class="relative group bg-slate-100 rounded-xl border border-slate-200 overflow-hidden aspect-[3/4] flex flex-col">
+                    <img src="${item.dataUrl}" class="w-full h-full object-cover" alt="${item.name}">
+                    <span class="absolute top-1.5 right-1.5 bg-slate-900/70 text-white text-[11px] font-bold px-2 py-0.5 rounded-md">${idx + 1}</span>
+                    <button onclick="removeImg2Pdf(${idx})" title="حذف" class="absolute top-1.5 left-1.5 bg-red-600 hover:bg-red-700 text-white p-1 rounded-md shadow">
+                        <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                    </button>
+                    <div class="absolute bottom-0 inset-x-0 bg-slate-900/70 p-1.5 flex items-center justify-center gap-2">
+                        <button onclick="moveImg2Pdf(${idx}, -1)" ${idx === 0 ? 'disabled class="opacity-30 text-white"' : 'class="text-white hover:text-indigo-300"'} title="تقديم">
+                            <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                        </button>
+                        <button onclick="moveImg2Pdf(${idx}, 1)" ${idx === img2pdfFiles.length - 1 ? 'disabled class="opacity-30 text-white"' : 'class="text-white hover:text-indigo-300"'} title="تأخير">
+                            <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        function removeImg2Pdf(idx) {
+            img2pdfFiles.splice(idx, 1);
+            renderImg2PdfGrid();
+        }
+
+        function moveImg2Pdf(idx, direction) {
+            const newIdx = idx + direction;
+            if (newIdx < 0 || newIdx >= img2pdfFiles.length) return;
+            const temp = img2pdfFiles[idx];
+            img2pdfFiles[idx] = img2pdfFiles[newIdx];
+            img2pdfFiles[newIdx] = temp;
+            renderImg2PdfGrid();
+        }
+
+        function clearImg2Pdf() {
+            img2pdfFiles = [];
+            renderImg2PdfGrid();
+        }
+
+        async function generatePdfFromImages() {
+            if (img2pdfFiles.length === 0) return;
+            const btn = document.getElementById('img2pdf-generate-btn');
+            const origText = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = '<span>جاري إنشاء الملف...</span>';
+
+            try {
+                const { jsPDF } = window.jspdf;
+                const orientation = document.getElementById('pdf-orientation').value;
+                const margin = parseInt(document.getElementById('pdf-margin').value, 10);
+                const doc = new jsPDF({ orientation, unit: 'mm', format: 'a4' });
+
+                const pageWidth = doc.internal.pageSize.getWidth();
+                const pageHeight = doc.internal.pageSize.getHeight();
+                const usableWidth = pageWidth - margin * 2;
+                const usableHeight = pageHeight - margin * 2;
+
+                for (let i = 0; i < img2pdfFiles.length; i++) {
+                    if (i > 0) doc.addPage();
+                    const imgData = img2pdfFiles[i].dataUrl;
+                    const imgProps = await new Promise((resolve) => {
+                        const img = new Image();
+                        img.onload = () => resolve({ w: img.width, h: img.height });
+                        img.src = imgData;
+                    });
+
+                    const ratio = Math.min(usableWidth / imgProps.w, usableHeight / imgProps.h);
+                    const finalW = imgProps.w * ratio;
+                    const finalH = imgProps.h * ratio;
+                    const x = margin + (usableWidth - finalW) / 2;
+                    const y = margin + (usableHeight - finalH) / 2;
+
+                    const format = imgData.startsWith('data:image/png') ? 'PNG' : 'JPEG';
+                    doc.addImage(imgData, format, x, y, finalW, finalH);
+                }
+
+                doc.save('saree-pdf-images.pdf');
+                showToast('تم إنشاء وتحميل ملف PDF بنجاح!', 'success');
+            } catch (err) {
+                console.error(err);
+                showToast('حدث خطأ أثناء إنشاء ملف PDF', 'error');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = origText;
+            }
+        }
+
+        // =========================================
+        // TOOL 2: MERGE PDF LOGIC
+        // =========================================
+        let mergeFiles = []; // Array of File
+
+        setupDropzone('mergepdf-dropzone', 'mergepdf-input', (files) => {
+            Array.from(files).forEach(file => {
+                if (file.type === 'application/pdf') {
+                    mergeFiles.push(file);
+                }
+            });
+            renderMergeList();
+        });
+
+        function renderMergeList() {
+            const container = document.getElementById('mergepdf-list-container');
+            const list = document.getElementById('mergepdf-list');
+            const count = document.getElementById('mergepdf-count');
+            const btn = document.getElementById('mergepdf-btn');
+
+            count.textContent = mergeFiles.length;
+            if (mergeFiles.length === 0) {
+                container.classList.add('hidden');
+                btn.disabled = true;
+                return;
+            }
+            container.classList.remove('hidden');
+            btn.disabled = mergeFiles.length < 2;
+
+            list.innerHTML = mergeFiles.map((file, idx) => `
+                <li class="flex items-center justify-between bg-slate-50 border border-slate-200 rounded-xl px-4 py-3">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <span class="w-7 h-7 rounded-lg bg-blue-100 text-blue-700 font-bold text-xs flex items-center justify-center shrink-0">${idx + 1}</span>
+                        <div class="min-w-0">
+                            <p class="text-sm font-bold text-slate-800 truncate">${file.name}</p>
+                            <p class="text-xs text-slate-400">${formatBytes(file.size)}</p>
+                        </div>
+                    </div>
+                    <button onclick="removeMergeFile(${idx})" class="text-red-500 hover:bg-red-50 p-1.5 rounded-lg transition-colors shrink-0">
+                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                    </button>
+                </li>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        function removeMergeFile(idx) {
+            mergeFiles.splice(idx, 1);
+            renderMergeList();
+        }
+
+        function clearMergePdf() {
+            mergeFiles = [];
+            renderMergeList();
+        }
+
+        async function mergePdfFiles() {
+            if (mergeFiles.length < 2) {
+                showToast('يرجى اختيار ملفين PDF على الأقل', 'error');
+                return;
+            }
+            const btn = document.getElementById('mergepdf-btn');
+            const origText = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = '<span>جاري دمج الملفات...</span>';
+
+            try {
+                const { PDFDocument } = window.PDFLib;
+                const mergedPdf = await PDFDocument.create();
+
+                for (const file of mergeFiles) {
+                    const arrayBuffer = await file.arrayBuffer();
+                    const pdf = await PDFDocument.load(arrayBuffer);
+                    const copiedPages = await mergedPdf.copyPages(pdf, pdf.getPageIndices());
+                    copiedPages.forEach((page) => mergedPdf.addPage(page));
+                }
+
+                const mergedPdfBytes = await mergedPdf.save();
+                const blob = new Blob([mergedPdfBytes], { type: 'application/pdf' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'saree-pdf-merged.pdf';
+                a.click();
+                URL.revokeObjectURL(url);
+                showToast('تم دمج ملفات PDF بنجاح!', 'success');
+            } catch (err) {
+                console.error(err);
+                showToast('تأكد من أن الملفات غير محمية بكلمة مرور', 'error');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = origText;
+            }
+        }
+
+        // =========================================
+        // TOOL 3: IMAGE COMPRESSOR LOGIC
+        // =========================================
+        let originalImageFile = null;
+        let originalImageObj = new Image();
+        let compressedBlob = null;
+
+        setupDropzone('compress-dropzone', 'compress-input', (files) => {
+            const file = files[0];
+            if (!file || !file.type.startsWith('image/')) return;
+            originalImageFile = file;
+            document.getElementById('orig-size').textContent = formatBytes(file.size);
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                originalImageObj.onload = () => {
+                    document.getElementById('compress-workspace').classList.remove('hidden');
+                    runCompression();
+                };
+                originalImageObj.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        });
+
+        document.getElementById('quality-slider').addEventListener('input', (e) => {
+            document.getElementById('quality-value').textContent = e.target.value + '%';
+            if (originalImageFile) runCompression();
+        });
+
+        function runCompression() {
+            const quality = parseInt(document.getElementById('quality-slider').value, 10) / 100;
+            const canvas = document.createElement('canvas');
+            canvas.width = originalImageObj.width;
+            canvas.height = originalImageObj.height;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.drawImage(originalImageObj, 0, 0);
+
+            canvas.toBlob((blob) => {
+                compressedBlob = blob;
+                const url = URL.createObjectURL(blob);
+                document.getElementById('compress-preview').src = url;
+                document.getElementById('comp-size').textContent = formatBytes(blob.size);
+                const saving = Math.max(0, Math.round((1 - blob.size / originalImageFile.size) * 100));
+                document.getElementById('save-ratio').textContent = saving + '%';
+            }, 'image/jpeg', quality);
+        }
+
+        function downloadCompressedImage() {
+            if (!compressedBlob) return;
+            const url = URL.createObjectURL(compressedBlob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'compressed-' + (originalImageFile.name.replace(/\.[^/.]+$/, '') || 'image') + '.jpg';
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('تم تحميل الصورة المضغوطة!', 'success');
+        }
+
+        // =========================================
+        // MODAL LOGIC (ABOUT / PRIVACY / CONTACT)
+        // =========================================
+        const modalContent = {
+            about: {
+                title: 'من نحن',
+                body: '<p><strong>سريع PDF</strong> هو موقع عربي مجاني يوفر أدوات عملية وسريعة لمعالجة ملفات PDF والصور مباشرة من المتصفح.</p><p>هدفنا هو تقديم تجربة استخدام نظيفة وآمنة وسريعة دون الحاجة لتحميل برامج أو التسجيل بحساب.</p>'
+            },
+            privacy: {
+                title: 'سياسة الخصوصية',
+                body: '<p>نحن نحترم خصوصيتك بشكل كامل. جميع عمليات تحويل الصور ودمج ملفات PDF وضغط الصور تتم محلياً داخل متصفح جهازك (Client-Side).</p><p>لا يتم رفع أو تخزين أي من ملفاتك على خوادمنا أو أي خوادم خارجية. قد نستخدم ملفات تعريف الارتباط (Cookies) الخاصة بخدمات الإعلانات مثل Google AdSense لعرض إعلانات مناسبة.</p>'
+            },
+            contact: {
+                title: 'اتصل بنا',
+                body: '<p>يسعدنا تواصلكم معنا لأي استفسارات أو اقتراحات لتطوير أدوات جديدة:</p><p class="font-bold text-indigo-600 mt-2">البريد الإلكتروني: support@sareepdf.example</p>'
+            }
+        };
+
+        function openModal(type) {
+            const data = modalContent[type];
+            document.getElementById('modal-title').textContent = data.title;
+            document.getElementById('modal-body').innerHTML = data.body;
+            document.getElementById('info-modal').classList.remove('hidden');
+        }
+
+        function closeModal() {
+            document.getElementById('info-modal').classList.add('hidden');
+        }
+    </script>
+</body>
+</html>
